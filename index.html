@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-region="KR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Korea 10-Year Gift Tax Exemption Calculator — track spouse 600M, adult child 50M, minor 20M, marriage/birth 100M extra exemptions and progressive brackets 100% locally.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="KR 10-Yr Gift Tax Calc (증여세 10년 비과세 계산기)">
+  <meta property="og:description" content="Track 10-year Korean gift tax exemptions and progressive tax brackets 100% offline on your device.">
+  <title>KR 10-Yr Gift Tax Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./tax.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-row">
+          <h1 class="app-title" data-text="appTitle">KR 10-Yr Gift Tax Calc</h1>
+          <span class="region-pill" dir="ltr">KR</span>
+        </div>
+        <small class="release" dir="ltr"><span id="version"></span> · Beta by TaiOne</small>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div class="workspace">
+      <section class="hero-card" aria-live="polite">
+        <div class="hero-metrics">
+          <div class="metric">
+            <span class="metric-label" data-text="heroRemainingLabel">Remaining 10-Yr Exemption</span>
+            <output id="remainingOut" class="metric-value accent" dir="ltr">₩50,000,000</output>
+          </div>
+          <div class="metric metric-tax">
+            <span class="metric-label" data-text="heroTaxLabel">Estimated Gift Tax</span>
+            <output id="taxOut" class="metric-value" dir="ltr">₩0</output>
+          </div>
+        </div>
+        <p id="heroStatus" class="hero-status"></p>
+        <div class="bar-track" role="img" aria-label="Exemption allocation bar">
+          <span id="barPrior" class="bar-seg prior"></span>
+          <span id="barCurrent" class="bar-seg current"></span>
+          <span id="barTaxable" class="bar-seg taxable"></span>
+          <span id="barRemaining" class="bar-seg remaining"></span>
+        </div>
+        <div class="bar-legend">
+          <span><i class="dot prior"></i><span data-text="barPrior">Prior 10y</span></span>
+          <span><i class="dot current"></i><span data-text="barCurrent">Current (free)</span></span>
+          <span><i class="dot taxable"></i><span data-text="barTaxable">Taxable</span></span>
+          <span><i class="dot remaining"></i><span data-text="barRemaining">Remaining</span></span>
+        </div>
+      </section>
+
+      <section class="controls-card">
+        <div class="field-group">
+          <span class="field-label" data-text="sectionRel">Donor → Recipient (10-Yr Exemption)</span>
+          <div id="relGrid" class="rel-grid" role="radiogroup" aria-label="Donor relationship">
+            <button type="button" class="rel-btn" data-rel="spouse" aria-pressed="false">
+              <span data-text="rel_spouse">Spouse</span>
+              <small data-text="relSub_spouse">600M KRW</small>
+            </button>
+            <button type="button" class="rel-btn" data-rel="adult_child" aria-pressed="true">
+              <span data-text="rel_adult_child">Adult Child</span>
+              <small data-text="relSub_adult_child">50M KRW</small>
+            </button>
+            <button type="button" class="rel-btn" data-rel="minor_child" aria-pressed="false">
+              <span data-text="rel_minor_child">Minor Child</span>
+              <small data-text="relSub_minor_child">20M KRW</small>
+            </button>
+            <button type="button" class="rel-btn" data-rel="parent" aria-pressed="false">
+              <span data-text="rel_parent">Parents</span>
+              <small data-text="relSub_parent">50M KRW</small>
+            </button>
+            <button type="button" class="rel-btn" data-rel="other" aria-pressed="false">
+              <span data-text="rel_other">Other Relative</span>
+              <small data-text="relSub_other">10M KRW</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="currentGiftInput" data-text="currentGiftLabel">Current Gift (× 10,000 KRW)</label>
+          <div class="input-wrap">
+            <input id="currentGiftInput" type="number" inputmode="numeric" min="0" max="100000000" step="100" value="0">
+            <span class="unit-tag" data-text="unitMan">만원</span>
+          </div>
+          <div id="currentReading" class="reading" dir="ltr">₩0</div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" data-target="current" data-add="1000" data-text="chip10m">+10M</button>
+            <button type="button" class="chip-btn" data-target="current" data-add="5000" data-text="chip50m">+50M</button>
+            <button type="button" class="chip-btn" data-target="current" data-add="10000" data-text="chip100m">+100M</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="priorGiftsInput" data-text="priorGiftLabel">Prior 10-Yr Gifts (× 10k KRW)</label>
+          <div class="input-wrap">
+            <input id="priorGiftsInput" type="number" inputmode="numeric" min="0" max="100000000" step="100" value="0">
+            <span class="unit-tag" data-text="unitMan">만원</span>
+          </div>
+          <div id="priorReading" class="reading" dir="ltr">₩0</div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" data-target="prior" data-add="1000" data-text="chip10m">+10M</button>
+            <button type="button" class="chip-btn" data-target="prior" data-add="2000" data-text="chip20m">+20M</button>
+            <button type="button" class="chip-btn" data-target="prior" data-add="5000" data-text="chip50m">+50M</button>
+          </div>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-row" id="marriageBirthRow">
+            <input id="marriageBirthToggle" type="checkbox">
+            <span class="toggle-text">
+              <strong data-text="marriageBirthTitle">Marriage / Childbirth Extra (+100M KRW)</strong>
+              <small id="marriageBirthDesc" data-text="marriageBirthSub">Lifetime extra from parents/grandparents</small>
+            </span>
+          </label>
+          <label class="toggle-row">
+            <input id="filingCreditToggle" type="checkbox" checked>
+            <span class="toggle-text">
+              <strong data-text="filingCreditTitle">3% On-Time Filing Tax Credit</strong>
+              <small data-text="filingCreditSub">Applies when filed within 3 months from month-end</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="action-row">
+          <button id="copyBtn" type="button" class="btn-primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copyResult">Copy Summary</span>
+          </button>
+          <button id="shareBtn" type="button" class="btn-secondary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+            <span data-text="shareResult">Share</span>
+          </button>
+          <button id="sampleBtn" type="button" class="btn-secondary" data-text="loadSample">Sample</button>
+          <button id="reset" type="button" class="btn-ghost" data-text="clear">Clear</button>
+        </div>
+      </section>
+
+      <section class="details-card">
+        <h2 class="card-heading" data-text="breakdownTitle">Calculation Breakdown</h2>
+        <dl class="ledger">
+          <div class="ledger-row"><dt data-text="rowCurrentGift">Current gift</dt><dd id="bdCurrent" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowPriorGifts">Prior 10-yr gifts</dt><dd id="bdPrior" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowTotal10y">10-yr aggregated total</dt><dd id="bdTotal10y" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowExemption">10-yr exemption limit</dt><dd id="bdExemption" dir="ltr">₩50,000,000</dd></div>
+          <div class="ledger-row"><dt data-text="rowTaxableBase">Aggregated taxable base</dt><dd id="bdTaxable" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowBracketRate">Marginal tax rate</dt><dd id="bdRate" dir="ltr">—</dd></div>
+          <div class="ledger-row"><dt data-text="rowCalculatedTax">Calculated tax</dt><dd id="bdCalcTax" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowFilingCredit">3% filing credit</dt><dd id="bdCredit" dir="ltr">₩0</dd></div>
+          <div class="ledger-row total"><dt data-text="rowFinalTax">Estimated gift tax due</dt><dd id="bdFinalTax" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowEffectiveRate">Effective tax rate</dt><dd id="bdEffRate" dir="ltr">0.0%</dd></div>
+        </dl>
+
+        <details id="bracketsBox" class="brackets-box">
+          <summary data-text="bracketsTitle">2026 Progressive Gift Tax Brackets (Art. 26)</summary>
+          <table class="brackets-table">
+            <thead>
+              <tr>
+                <th data-text="colBracket">Taxable Base</th>
+                <th data-text="colRate">Rate</th>
+                <th data-text="colDeduction">Prog. Deduction</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-tier="0"><td data-text="tier0">≤ 100M KRW</td><td dir="ltr">10%</td><td id="ded0" dir="ltr">₩0</td></tr>
+              <tr data-tier="1"><td data-text="tier1">100M – 500M KRW</td><td dir="ltr">20%</td><td id="ded1" dir="ltr">₩10,000,000</td></tr>
+              <tr data-tier="2"><td data-text="tier2">500M – 1B KRW</td><td dir="ltr">30%</td><td id="ded2" dir="ltr">₩60,000,000</td></tr>
+              <tr data-tier="3"><td data-text="tier3">1B – 3B KRW</td><td dir="ltr">40%</td><td id="ded3" dir="ltr">₩160,000,000</td></tr>
+              <tr data-tier="4"><td data-text="tier4">&gt; 3B KRW</td><td dir="ltr">50%</td><td id="ded4" dir="ltr">₩460,000,000</td></tr>
+            </tbody>
+          </table>
+        </details>
+
+        <p class="disclaimer" data-text="disclaimer"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Law</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="dialog-lang">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <p class="region-note" data-text="regionNotice"></p>
+    <p data-text="guideIntro"></p>
+    <p data-text="guideRules"></p>
+    <p data-text="guidePrivacy"></p>
+    <p class="disclaimer-box" data-text="guideDisclaimer"></p>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="kr-gift-tax.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=kr-gift-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoReset" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
