@@ -72,3 +72,11 @@ node tools/smoke.mjs
 
 - 本工具未涵蓋世代跳躍贈與加徵（30%／40% 세대생략 할증）、附負擔贈與（부담부증여）或不動產／未上市股評價規則，已於結果區與「？」明確提示免責。
 - 下一步：由 GH 發布員統一建倉並投遞 `webApps` 公開清單佇列；日後由 `Beta` 轉正式版前再評估是否補齊 18 語系 UI 並執行 5 角色黑盒驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T09:34:29.302Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/kr-gift-tax（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/kr-gift-tax/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs kr-gift-tax --sync --queue` 投遞至 `webApps` 待合批收錄。
