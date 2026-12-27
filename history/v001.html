@@ -1,0 +1,1707 @@
+<!doctype html>
+<html lang="en" data-region="KR">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Korea 10-Year Gift Tax Exemption Calculator — track spouse 600M, adult child 50M, minor 20M, marriage/birth 100M extra exemptions and progressive brackets 100% locally.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="KR 10-Yr Gift Tax Calc (증여세 10년 비과세 계산기)">
+  <meta property="og:description" content="Track 10-year Korean gift tax exemptions and progressive tax brackets 100% offline on your device.">
+  <title>KR 10-Yr Gift Tax Calc</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --muted: #5a665d;
+  --accent: #345747;
+  --accent-soft: #e6ede9;
+  --tax: #a84a32;
+  --tax-soft: #f7eae6;
+  --prior: #9d998d;
+  --line: #dcdad0;
+  --control: #e7e5dc;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(28px, 4.5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+main {
+  width: min(100%, 62rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.app-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.6vw, 1.28rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.region-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+.release {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  color: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active { filter: brightness(0.9); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+#help {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 840px) {
+  .workspace {
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: start;
+  }
+  .controls-card { grid-column: 1; grid-row: 1 / span 2; }
+  .hero-card { grid-column: 2; grid-row: 1; }
+  .details-card { grid-column: 2; grid-row: 2; }
+}
+
+.hero-card, .controls-card, .details-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.hero-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.metric-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.metric-value {
+  font-size: clamp(1.12rem, 3.6vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.metric-value.accent { color: var(--accent); }
+.metric-value.tax-due { color: var(--tax); }
+
+.hero-status {
+  margin: 8px 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  min-height: 1.3em;
+  font-variant-numeric: tabular-nums;
+}
+.hero-status.is-free { color: var(--accent); }
+.hero-status.is-tax { color: var(--tax); }
+
+.bar-track {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--control);
+}
+.bar-seg {
+  height: 100%;
+  transition: width 0.2s ease;
+}
+.bar-seg.prior { background: var(--prior); }
+.bar-seg.current { background: var(--accent); }
+.bar-seg.taxable { background: var(--tax); }
+.bar-seg.remaining { background: transparent; }
+
+.bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.bar-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+}
+.dot.prior { background: var(--prior); }
+.dot.current { background: var(--accent); }
+.dot.taxable { background: var(--tax); }
+.dot.remaining { background: var(--control); border: 1px solid var(--muted); }
+
+.controls-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.rel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 440px) {
+  .rel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.rel-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 8px 10px;
+  min-height: 50px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  text-align: start;
+}
+.rel-btn span { font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
+.rel-btn small { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rel-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rel-btn[aria-pressed="true"] small { color: var(--accent); }
+
+.input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 12px;
+}
+.input-wrap:focus-within { border-color: var(--accent); background: var(--surface); }
+.input-wrap input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  font: 600 1.25rem/1.3 inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  outline: none;
+}
+.unit-tag {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.reading {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
+}
+.chip-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chip-btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.toggle-row.is-disabled { opacity: 0.6; cursor: not-allowed; }
+.toggle-row input {
+  margin: 2px 0 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+  cursor: inherit;
+}
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.toggle-text strong { font-size: 0.86rem; line-height: 1.3; }
+.toggle-text small { font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.action-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.action-row svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.btn-primary {
+  flex: 2 1 130px;
+  background: var(--accent);
+  color: #fff;
+}
+.btn-secondary { flex: 1 1 auto; }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.card-heading {
+  margin: 0 0 10px;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+.ledger {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ledger-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.86rem;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--line);
+}
+.ledger-row dt { color: var(--muted); margin: 0; }
+.ledger-row dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.ledger-row.total {
+  border-bottom: 0;
+  border-top: 1.5px solid var(--ink);
+  padding-top: 6px;
+  margin-top: 2px;
+  font-size: 0.95rem;
+}
+.ledger-row.total dt, .ledger-row.total dd {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.brackets-box {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.brackets-box summary {
+  min-height: 44px;
+  display: list-item;
+  padding-block: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.brackets-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.brackets-table th, .brackets-table td {
+  text-align: start;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.brackets-table th:not(:first-child),
+.brackets-table td:not(:first-child) { text-align: end; }
+.brackets-table tr.is-active {
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.disclaimer {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 10px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Dialog / Help */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+dialog h2 { margin: 0; font-size: 1.15rem; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 0.95rem; }
+dialog p { margin: 0.45rem 0; font-size: 0.9rem; line-height: 1.55; }
+.dialog-lang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.dialog-lang label { font-size: 0.9rem; font-weight: 600; }
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 60%;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+.region-note {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.disclaimer-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.88rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  margin-top: 0.75rem;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--control);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--control);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 6px 20px #0003;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast:popover-open, #toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+#undoReset {
+  min-height: 36px;
+  min-width: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+#undoReset[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-row">
+          <h1 class="app-title" data-text="appTitle">KR 10-Yr Gift Tax Calc</h1>
+          <span class="region-pill" dir="ltr">KR</span>
+        </div>
+        <small class="release" dir="ltr"><span id="version"></span> · Beta by TaiOne</small>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div class="workspace">
+      <section class="hero-card" aria-live="polite">
+        <div class="hero-metrics">
+          <div class="metric">
+            <span class="metric-label" data-text="heroRemainingLabel">Remaining 10-Yr Exemption</span>
+            <output id="remainingOut" class="metric-value accent" dir="ltr">₩50,000,000</output>
+          </div>
+          <div class="metric metric-tax">
+            <span class="metric-label" data-text="heroTaxLabel">Estimated Gift Tax</span>
+            <output id="taxOut" class="metric-value" dir="ltr">₩0</output>
+          </div>
+        </div>
+        <p id="heroStatus" class="hero-status"></p>
+        <div class="bar-track" role="img" aria-label="Exemption allocation bar">
+          <span id="barPrior" class="bar-seg prior"></span>
+          <span id="barCurrent" class="bar-seg current"></span>
+          <span id="barTaxable" class="bar-seg taxable"></span>
+          <span id="barRemaining" class="bar-seg remaining"></span>
+        </div>
+        <div class="bar-legend">
+          <span><i class="dot prior"></i><span data-text="barPrior">Prior 10y</span></span>
+          <span><i class="dot current"></i><span data-text="barCurrent">Current (free)</span></span>
+          <span><i class="dot taxable"></i><span data-text="barTaxable">Taxable</span></span>
+          <span><i class="dot remaining"></i><span data-text="barRemaining">Remaining</span></span>
+        </div>
+      </section>
+
+      <section class="controls-card">
+        <div class="field-group">
+          <span class="field-label" data-text="sectionRel">Donor → Recipient (10-Yr Exemption)</span>
+          <div id="relGrid" class="rel-grid" role="radiogroup" aria-label="Donor relationship">
+            <button type="button" class="rel-btn" data-rel="spouse" aria-pressed="false">
+              <span data-text="rel_spouse">Spouse</span>
+              <small data-text="relSub_spouse">600M KRW</small>
+            </button>
+            <button type="button" class="rel-btn" data-rel="adult_child" aria-pressed="true">
+              <span data-text="rel_adult_child">Adult Child</span>
+              <small data-text="relSub_adult_child">50M KRW</small>
+            </button>
+            <button type="button" class="rel-btn" data-rel="minor_child" aria-pressed="false">
+              <span data-text="rel_minor_child">Minor Child</span>
+              <small data-text="relSub_minor_child">20M KRW</small>
+            </button>
+            <button type="button" class="rel-btn" data-rel="parent" aria-pressed="false">
+              <span data-text="rel_parent">Parents</span>
+              <small data-text="relSub_parent">50M KRW</small>
+            </button>
+            <button type="button" class="rel-btn" data-rel="other" aria-pressed="false">
+              <span data-text="rel_other">Other Relative</span>
+              <small data-text="relSub_other">10M KRW</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="currentGiftInput" data-text="currentGiftLabel">Current Gift (× 10,000 KRW)</label>
+          <div class="input-wrap">
+            <input id="currentGiftInput" type="number" inputmode="numeric" min="0" max="100000000" step="100" value="0">
+            <span class="unit-tag" data-text="unitMan">만원</span>
+          </div>
+          <div id="currentReading" class="reading" dir="ltr">₩0</div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" data-target="current" data-add="1000" data-text="chip10m">+10M</button>
+            <button type="button" class="chip-btn" data-target="current" data-add="5000" data-text="chip50m">+50M</button>
+            <button type="button" class="chip-btn" data-target="current" data-add="10000" data-text="chip100m">+100M</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="priorGiftsInput" data-text="priorGiftLabel">Prior 10-Yr Gifts (× 10k KRW)</label>
+          <div class="input-wrap">
+            <input id="priorGiftsInput" type="number" inputmode="numeric" min="0" max="100000000" step="100" value="0">
+            <span class="unit-tag" data-text="unitMan">만원</span>
+          </div>
+          <div id="priorReading" class="reading" dir="ltr">₩0</div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" data-target="prior" data-add="1000" data-text="chip10m">+10M</button>
+            <button type="button" class="chip-btn" data-target="prior" data-add="2000" data-text="chip20m">+20M</button>
+            <button type="button" class="chip-btn" data-target="prior" data-add="5000" data-text="chip50m">+50M</button>
+          </div>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-row" id="marriageBirthRow">
+            <input id="marriageBirthToggle" type="checkbox">
+            <span class="toggle-text">
+              <strong data-text="marriageBirthTitle">Marriage / Childbirth Extra (+100M KRW)</strong>
+              <small id="marriageBirthDesc" data-text="marriageBirthSub">Lifetime extra from parents/grandparents</small>
+            </span>
+          </label>
+          <label class="toggle-row">
+            <input id="filingCreditToggle" type="checkbox" checked>
+            <span class="toggle-text">
+              <strong data-text="filingCreditTitle">3% On-Time Filing Tax Credit</strong>
+              <small data-text="filingCreditSub">Applies when filed within 3 months from month-end</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="action-row">
+          <button id="copyBtn" type="button" class="btn-primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copyResult">Copy Summary</span>
+          </button>
+          <button id="shareBtn" type="button" class="btn-secondary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+            <span data-text="shareResult">Share</span>
+          </button>
+          <button id="sampleBtn" type="button" class="btn-secondary" data-text="loadSample">Sample</button>
+          <button id="reset" type="button" class="btn-ghost" data-text="clear">Clear</button>
+        </div>
+      </section>
+
+      <section class="details-card">
+        <h2 class="card-heading" data-text="breakdownTitle">Calculation Breakdown</h2>
+        <dl class="ledger">
+          <div class="ledger-row"><dt data-text="rowCurrentGift">Current gift</dt><dd id="bdCurrent" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowPriorGifts">Prior 10-yr gifts</dt><dd id="bdPrior" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowTotal10y">10-yr aggregated total</dt><dd id="bdTotal10y" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowExemption">10-yr exemption limit</dt><dd id="bdExemption" dir="ltr">₩50,000,000</dd></div>
+          <div class="ledger-row"><dt data-text="rowTaxableBase">Aggregated taxable base</dt><dd id="bdTaxable" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowBracketRate">Marginal tax rate</dt><dd id="bdRate" dir="ltr">—</dd></div>
+          <div class="ledger-row"><dt data-text="rowCalculatedTax">Calculated tax</dt><dd id="bdCalcTax" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowFilingCredit">3% filing credit</dt><dd id="bdCredit" dir="ltr">₩0</dd></div>
+          <div class="ledger-row total"><dt data-text="rowFinalTax">Estimated gift tax due</dt><dd id="bdFinalTax" dir="ltr">₩0</dd></div>
+          <div class="ledger-row"><dt data-text="rowEffectiveRate">Effective tax rate</dt><dd id="bdEffRate" dir="ltr">0.0%</dd></div>
+        </dl>
+
+        <details id="bracketsBox" class="brackets-box">
+          <summary data-text="bracketsTitle">2026 Progressive Gift Tax Brackets (Art. 26)</summary>
+          <table class="brackets-table">
+            <thead>
+              <tr>
+                <th data-text="colBracket">Taxable Base</th>
+                <th data-text="colRate">Rate</th>
+                <th data-text="colDeduction">Prog. Deduction</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-tier="0"><td data-text="tier0">≤ 100M KRW</td><td dir="ltr">10%</td><td id="ded0" dir="ltr">₩0</td></tr>
+              <tr data-tier="1"><td data-text="tier1">100M – 500M KRW</td><td dir="ltr">20%</td><td id="ded1" dir="ltr">₩10,000,000</td></tr>
+              <tr data-tier="2"><td data-text="tier2">500M – 1B KRW</td><td dir="ltr">30%</td><td id="ded2" dir="ltr">₩60,000,000</td></tr>
+              <tr data-tier="3"><td data-text="tier3">1B – 3B KRW</td><td dir="ltr">40%</td><td id="ded3" dir="ltr">₩160,000,000</td></tr>
+              <tr data-tier="4"><td data-text="tier4">&gt; 3B KRW</td><td dir="ltr">50%</td><td id="ded4" dir="ltr">₩460,000,000</td></tr>
+            </tbody>
+          </table>
+        </details>
+
+        <p class="disclaimer" data-text="disclaimer"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Law</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="dialog-lang">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <p class="region-note" data-text="regionNotice"></p>
+    <p data-text="guideIntro"></p>
+    <p data-text="guideRules"></p>
+    <p data-text="guidePrivacy"></p>
+    <p class="disclaimer-box" data-text="guideDisclaimer"></p>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=kr-gift-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoReset" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Region-locked (A) KR app: UI supports Korean (ko) and English (en), with safe fallback to en.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "KR 10-Yr Gift Tax Calc",
+    "regionBadge": "KR · Republic of Korea",
+    "regionNotice": "South Korea Tax Law (2026) · 100% Local",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Law",
+    "close": "Close",
+    "heroRemainingLabel": "Remaining 10-Yr Exemption",
+    "heroTaxLabel": "Estimated Gift Tax",
+    "heroTaxFreeTag": "Within tax-free limit",
+    "heroTaxDueTag": "Exceeds exemption by",
+    "heroEmptyTag": "Enter a gift amount or tap a preset below",
+    "barPrior": "Prior 10y",
+    "barCurrent": "Current (free)",
+    "barTaxable": "Taxable",
+    "barRemaining": "Remaining",
+    "sectionRel": "Donor → Recipient (10-Yr Exemption)",
+    "rel_spouse": "Spouse",
+    "relSub_spouse": "600M KRW",
+    "rel_adult_child": "Adult Child",
+    "relSub_adult_child": "50M KRW",
+    "rel_minor_child": "Minor Child",
+    "relSub_minor_child": "20M KRW",
+    "rel_parent": "Parents",
+    "relSub_parent": "50M KRW",
+    "rel_other": "Other Relative",
+    "relSub_other": "10M KRW",
+    "currentGiftLabel": "Current Gift (× 10,000 KRW / 만원)",
+    "priorGiftLabel": "Prior 10-Yr Gifts (same group, × 10k KRW)",
+    "unitMan": "만원",
+    "chip10m": "+10M",
+    "chip50m": "+50M",
+    "chip100m": "+100M",
+    "chip20m": "+20M",
+    "marriageBirthTitle": "Marriage / Childbirth Extra (+100M KRW)",
+    "marriageBirthSub": "Lifetime extra from parents/grandparents (±2 yrs of marriage or within 2 yrs of birth)",
+    "marriageBirthDisabled": "Only applies to gifts from lineal ascendants (parents/grandparents)",
+    "filingCreditTitle": "3% On-Time Filing Tax Credit",
+    "filingCreditSub": "Applies when filed within 3 months from month-end of gift date",
+    "copyResult": "Copy Summary",
+    "shareResult": "Share",
+    "loadSample": "Sample",
+    "clear": "Clear",
+    "undo": "Undo",
+    "clearedToast": "Inputs cleared.",
+    "copiedToast": "Summary copied to clipboard.",
+    "copyFallbackToast": "Select and copy the summary text below.",
+    "sharedToast": "Summary ready to share.",
+    "sampleToast": "Loaded 150M KRW marriage gift example.",
+    "breakdownTitle": "Calculation Breakdown",
+    "rowCurrentGift": "Current gift",
+    "rowPriorGifts": "Prior 10-yr gifts",
+    "rowTotal10y": "10-yr aggregated total",
+    "rowExemption": "10-yr exemption limit",
+    "rowTaxableBase": "Aggregated taxable base",
+    "rowBracketRate": "Marginal tax rate (deduction)",
+    "rowCalculatedTax": "Calculated tax (net of prior tax)",
+    "rowFilingCredit": "3% on-time filing credit",
+    "rowFinalTax": "Estimated gift tax due",
+    "rowEffectiveRate": "Effective tax rate on current gift",
+    "bracketsTitle": "2026 Progressive Gift Tax Brackets (Art. 26)",
+    "colBracket": "Taxable Base",
+    "colRate": "Rate",
+    "colDeduction": "Prog. Deduction",
+    "tier0": "≤ 100M KRW",
+    "tier1": "100M – 500M KRW",
+    "tier2": "500M – 1B KRW",
+    "tier3": "1B – 3B KRW",
+    "tier4": "> 3B KRW",
+    "disclaimer": "For local reference simulation only based on South Korea's Inheritance and Gift Tax Act (2026). Not formal tax or legal advice; generation-skipping surcharges, debt-encumbered gifts, or asset valuation rules may alter actual tax.",
+    "guideIntro": "Tracks South Korea's 10-year cumulative gift tax exemption and progressive tax brackets 100% locally on your device.",
+    "guideRules": "Under **Article 53** of the Inheritance and Gift Tax Act, gifts received within 10 years from the same donor group (including father & mother combined as lineal ascendants) share one exemption limit: **Spouse 600M KRW**, **Adult descendant 50M**, **Minor descendant 20M**, **Lineal ascendant 50M**, **Other relatives 10M**. Under **Article 53-2**, an extra **100M KRW lifetime limit** applies to gifts from lineal ascendants within ±2 years of marriage registration or 2 years of childbirth/adoption. Filing within 3 months from month-end grants a **3% tax credit** (Art. 69).",
+    "guidePrivacy": "**100% offline & private**: All numbers stay in your browser's local storage. Nothing is uploaded, and URL parameters stay in the fragment (#) without leaving your device.",
+    "guideDisclaimer": "**Disclaimer**: This calculator provides reference estimates only and is not formal legal or tax advice. Consult a Korean tax accountant (세무사) or National Tax Service Hometax before filing.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "증여세 10년 비과세 계산기",
+    "regionBadge": "KR · 대한민국 세법",
+    "regionNotice": "대한민국 상속세 및 증여세법(2026 기준) · 100% 기기 내 계산",
+    "language": "언어",
+    "auto": "자동 감지",
+    "help": "도움말 · 법령 안내",
+    "close": "닫기",
+    "heroRemainingLabel": "남은 10년 비과세 한도",
+    "heroTaxLabel": "예상 납부 증여세",
+    "heroTaxFreeTag": "비과세 한도 이내 (세금 없음)",
+    "heroTaxDueTag": "공제 한도 초과분",
+    "heroEmptyTag": "증여 금액을 입력하거나 아래 버튼을 눌러보세요",
+    "barPrior": "기존 10년",
+    "barCurrent": "이번 비과세",
+    "barTaxable": "과세표준",
+    "barRemaining": "잔여 한도",
+    "sectionRel": "증여자 → 수증자 관계 (10년 공제 한도)",
+    "rel_spouse": "배우자",
+    "relSub_spouse": "6억 원",
+    "rel_adult_child": "성년 자녀",
+    "relSub_adult_child": "5,000만 원",
+    "rel_minor_child": "미성년 자녀",
+    "relSub_minor_child": "2,000만 원",
+    "rel_parent": "부모·조부모",
+    "relSub_parent": "5,000만 원",
+    "rel_other": "기타 친족",
+    "relSub_other": "1,000만 원",
+    "currentGiftLabel": "이번 증여 금액 (단위: 만원)",
+    "priorGiftLabel": "10년 내 기존 증여 합계 (동일인·직계존속, 만원)",
+    "unitMan": "만원",
+    "chip10m": "+1,000만",
+    "chip50m": "+5,000만",
+    "chip100m": "+1억",
+    "chip20m": "+2,000만",
+    "marriageBirthTitle": "혼인·출산 증여재산 공제 (+1억 원)",
+    "marriageBirthSub": "직계존속(부모·조부모) 증여 시 평생 통합 1억 원 추가 (혼인신고 전후 2년 / 출생 2년 이내)",
+    "marriageBirthDisabled": "직계존속(부모·조부모)으로부터 증여받을 때만 적용됩니다",
+    "filingCreditTitle": "기한 내 신고세액공제 3% 적용",
+    "filingCreditSub": "증여일이 속하는 달의 말일부터 3개월 이내 자진 신고 시 공제",
+    "copyResult": "결과 요약 복사",
+    "shareResult": "공유",
+    "loadSample": "예시",
+    "clear": "초기화",
+    "undo": "되돌리기",
+    "clearedToast": "입력값을 초기화했습니다.",
+    "copiedToast": "계산 요약을 클립보드에 복사했습니다.",
+    "copyFallbackToast": "아래 요약 내용을 선택하여 복사해 주세요.",
+    "sharedToast": "계산 요약을 공유할 준비가 되었습니다.",
+    "sampleToast": "성년 자녀 혼인 증여 1억 5,000만 원 예시를 불러왔습니다.",
+    "breakdownTitle": "세액 계산 상세 내역",
+    "rowCurrentGift": "이번 증여재산가액",
+    "rowPriorGifts": "10년 내 합산 대상 증여액",
+    "rowTotal10y": "10년 합산 증여가액",
+    "rowExemption": "적용 증여재산 공제 한도",
+    "rowTaxableBase": "증여세 과세표준",
+    "rowBracketRate": "적용 세율 (누진공제)",
+    "rowCalculatedTax": "산출세액 (기납부세액 차감 후)",
+    "rowFilingCredit": "신고세액공제 (3%)",
+    "rowFinalTax": "최종 예상 납부세액",
+    "rowEffectiveRate": "이번 증여 대비 실효세율",
+    "bracketsTitle": "증여세 과세표준 세율표 (상증세법 제26조)",
+    "colBracket": "과세표준 구간",
+    "colRate": "세율",
+    "colDeduction": "누진공제",
+    "tier0": "1억 원 이하",
+    "tier1": "1억 초과 ~ 5억 원 이하",
+    "tier2": "5억 초과 ~ 10억 원 이하",
+    "tier3": "10억 초과 ~ 30억 원 이하",
+    "tier4": "30억 원 초과",
+    "disclaimer": "본 계산기는 2026년 기준 대한민국 「상속세 및 증여세법」을 반영한 본 기기(로컬) 참고용 시뮬레이션이며, 세대생략 할증(30·40%), 부담부증여, 재산 평가 특례 등에 따라 실제 세액이 달라질 수 있으므로 정식 법률·세무 자문이 아닙니다.",
+    "guideIntro": "대한민국 증여세의 10년 단위 비과세 공제 한도와 초과누진세율을 서버 전송 없이 브라우저 안에서 바로 계산합니다.",
+    "guideRules": "**상증세법 제53조**에 따라 10년 이내 동일인(직계존속은 부모 합산 등 배우자 포함)으로부터 받은 증여는 합산하여 공제 한도를 적용합니다: **배우자 6억 원**, **성년 직계비속 5,000만 원**, **미성년 직계비속 2,000만 원**, **직계존속(자녀→부모) 5,000만 원**, **기타 친족(6촌 혈족·4촌 인척) 1,000만 원**. **제53조의2**에 따라 직계존속으로부터 혼인신고일 전후 2년 또는 출산·입양 2년 이내 증여 시 평생 통합 **1억 원**이 추가 공제됩니다. 기한 내 자진 신고 시 산출세액의 **3%**를 공제(제69조)합니다.",
+    "guidePrivacy": "**100% 오프라인 · 개인정보 무전송**: 입력한 금액과 설정은 외부 서버로 전송되지 않으며, 내 기기(브라우저 로컬 저장소)에만 저장됩니다. 공유 링크의 `#` 뒤 매개변수 역시 서버로 전송되지 않습니다.",
+    "guideDisclaimer": "**면책 고지**: 본 결과는 모의계산 참고용이며 정식 세무·법률 자문이 아닙니다. 실제 신고 전 국세청 홈택스 모의계산 또는 세무사 상담을 통해 확인하시기 바랍니다.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  }
+};
+
+function matchLanguage(value) {
+  if (!value) return null;
+  const tag = String(value).trim().toLowerCase();
+  if (tag === 'ko' || tag.startsWith('ko-')) return 'ko';
+  if (tag === 'en' || tag.startsWith('en-')) return 'en';
+  return null;
+}
+
+function detectLanguage(languages, fallback) {
+  const primary = Array.isArray(languages) && languages.length ? languages[0] : fallback;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Korean Inheritance and Gift Tax Act (상속세 및 증여세법) 2026 statutory constants.
+const RELATIONSHIPS = Object.freeze({
+  spouse: Object.freeze({
+    id: 'spouse',
+    exemption: 600_000_000,
+    marriageBirthEligible: false
+  }),
+  adult_child: Object.freeze({
+    id: 'adult_child',
+    exemption: 50_000_000,
+    marriageBirthEligible: true
+  }),
+  minor_child: Object.freeze({
+    id: 'minor_child',
+    exemption: 20_000_000,
+    marriageBirthEligible: true
+  }),
+  parent: Object.freeze({
+    id: 'parent',
+    exemption: 50_000_000,
+    marriageBirthEligible: false
+  }),
+  other: Object.freeze({
+    id: 'other',
+    exemption: 10_000_000,
+    marriageBirthEligible: false
+  })
+});
+
+const MARRIAGE_BIRTH_EXEMPTION = 100_000_000;
+const FILING_CREDIT_RATE = 0.03;
+const MAX_WON = 100_000_000_000_000; // 100조 원 cap to prevent precision loss
+
+const BRACKETS = Object.freeze([
+  Object.freeze({ max: 100_000_000, rate: 0.10, deduction: 0 }),
+  Object.freeze({ max: 500_000_000, rate: 0.20, deduction: 10_000_000 }),
+  Object.freeze({ max: 1_000_000_000, rate: 0.30, deduction: 60_000_000 }),
+  Object.freeze({ max: 3_000_000_000, rate: 0.40, deduction: 160_000_000 }),
+  Object.freeze({ max: Infinity, rate: 0.50, deduction: 460_000_000 })
+]);
+
+function clampWon(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.min(MAX_WON, Math.round(num));
+}
+
+function bracketTax(taxableBase) {
+  const base = clampWon(taxableBase);
+  if (base <= 0) return { tax: 0, rate: 0, deduction: 0, tierIndex: -1 };
+  for (let i = 0; i < BRACKETS.length; i++) {
+    const b = BRACKETS[i];
+    if (base <= b.max) {
+      const tax = Math.max(0, Math.floor(base * b.rate - b.deduction));
+      return { tax, rate: b.rate, deduction: b.deduction, tierIndex: i };
+    }
+  }
+  const last = BRACKETS[BRACKETS.length - 1];
+  return {
+    tax: Math.max(0, Math.floor(base * last.rate - last.deduction)),
+    rate: last.rate,
+    deduction: last.deduction,
+    tierIndex: BRACKETS.length - 1
+  };
+}
+
+function calculateGiftTax(input = {}) {
+  const relKey = Object.hasOwn(RELATIONSHIPS, input.relationship) ? input.relationship : 'adult_child';
+  const rel = RELATIONSHIPS[relKey];
+  const currentGiftWon = clampWon(input.currentGiftWon);
+  const priorGiftsWon = clampWon(input.priorGiftsWon);
+  const marriageBirthApplied = Boolean(rel.marriageBirthEligible && input.marriageBirth);
+  const filingCreditApplied = input.filingCredit !== false;
+
+  const baseExemption = rel.exemption;
+  const marriageBirthExemption = marriageBirthApplied ? MARRIAGE_BIRTH_EXEMPTION : 0;
+  const totalExemption = baseExemption + marriageBirthExemption;
+
+  const total10yGift = priorGiftsWon + currentGiftWon;
+  const remainingBefore = Math.max(0, totalExemption - priorGiftsWon);
+  const remainingAfter = Math.max(0, totalExemption - total10yGift);
+
+  const usedByPrior = Math.min(priorGiftsWon, totalExemption);
+  const usedByCurrent = Math.min(currentGiftWon, remainingBefore);
+  const totalUsedExemption = usedByPrior + usedByCurrent;
+
+  const taxableTotal = Math.max(0, total10yGift - totalExemption);
+  const taxablePrior = Math.max(0, priorGiftsWon - totalExemption);
+  const taxableAdded = Math.max(0, taxableTotal - taxablePrior);
+
+  const totalBracket = bracketTax(taxableTotal);
+  const priorBracket = bracketTax(taxablePrior);
+
+  const priorTaxCredit = currentGiftWon > 0 ? priorBracket.tax : 0;
+  const calculatedTax = currentGiftWon > 0 ? Math.max(0, totalBracket.tax - priorBracket.tax) : 0;
+  const filingCredit = filingCreditApplied ? Math.floor(calculatedTax * FILING_CREDIT_RATE) : 0;
+  const finalTax = Math.max(0, calculatedTax - filingCredit);
+  const effectiveRate = currentGiftWon > 0 ? finalTax / currentGiftWon : 0;
+
+  return {
+    relationship: relKey,
+    marriageBirthEligible: rel.marriageBirthEligible,
+    marriageBirthApplied,
+    filingCreditApplied,
+    currentGiftWon,
+    priorGiftsWon,
+    total10yGift,
+    baseExemption,
+    marriageBirthExemption,
+    totalExemption,
+    remainingBefore,
+    remainingAfter,
+    usedByPrior,
+    usedByCurrent,
+    totalUsedExemption,
+    taxableTotal,
+    taxablePrior,
+    taxableAdded,
+    appliedRate: taxableTotal > 0 && currentGiftWon > 0 ? totalBracket.rate : 0,
+    progressiveDeduction: taxableTotal > 0 && currentGiftWon > 0 ? totalBracket.deduction : 0,
+    tierIndex: currentGiftWon > 0 ? totalBracket.tierIndex : -1,
+    totalCalculatedTax: currentGiftWon > 0 ? totalBracket.tax : 0,
+    priorTaxCredit,
+    calculatedTax,
+    filingCredit,
+    finalTax,
+    effectiveRate
+  };
+}
+
+function formatKoreanUnits(won) {
+  const n = clampWon(won);
+  if (n === 0) return '0원';
+  const eok = Math.floor(n / 100_000_000);
+  const man = Math.floor((n % 100_000_000) / 10_000);
+  const rest = n % 10_000;
+  const parts = [];
+  if (eok > 0) parts.push(eok.toLocaleString('ko-KR') + '억');
+  if (man > 0) parts.push(man.toLocaleString('ko-KR') + '만');
+  if (rest > 0) parts.push(rest.toLocaleString('ko-KR'));
+  return parts.join(' ') + '원';
+}
+
+function formatKRW(won, lang = 'ko') {
+  const n = clampWon(won);
+  if (lang === 'ko') return formatKoreanUnits(n);
+  return '₩' + n.toLocaleString('en-US');
+}
+
+function formatShortMan(won, lang = 'ko') {
+  const n = clampWon(won);
+  if (lang === 'ko') return formatKoreanUnits(n);
+  if (n === 0) return '₩0';
+  if (n >= 100_000_000) {
+    const m = n / 1_000_000;
+    return '₩' + (Number.isInteger(m) ? m : m.toFixed(1)) + 'M';
+  }
+  return '₩' + (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    RELATIONSHIPS,
+    MARRIAGE_BIRTH_EXEMPTION,
+    FILING_CREDIT_RATE,
+    BRACKETS,
+    clampWon,
+    bracketTax,
+    calculateGiftTax,
+    formatKoreanUnits,
+    formatKRW,
+    formatShortMan
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'kr-gift-tax.language';
+const stateStorageKey = 'kr-gift-tax.state';
+const SCHEMA_VERSION = 1;
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoResetBtn = el('undoReset');
+let toastTimer = 0;
+let lastClearedSnapshot = null;
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  if (!toast) return;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function showToast(message, durationMs = 1800, allowUndo = false) {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (undoResetBtn) undoResetBtn.hidden = !allowUndo;
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    hideToast();
+    if (!allowUndo) return;
+    lastClearedSnapshot = null;
+  }, durationMs);
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:kr-gift-tax:v001:' + langStorageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: SCHEMA_VERSION,
+  relationship: 'adult_child',
+  currentGiftMan: 0,
+  priorGiftsMan: 0,
+  marriageBirth: false,
+  filingCredit: true
+});
+
+function sanitizeMan(val) {
+  const n = Math.floor(Number(val));
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.min(100_000_000, n); // max 10,000억 (100조 원)
+}
+
+function loadInitialState() {
+  let state = { ...DEFAULT_STATE };
+  try {
+    const raw = localStorage.getItem('archive:kr-gift-tax:v001:' + stateStorageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (Object.hasOwn(RELATIONSHIPS, parsed.relationship)) state.relationship = parsed.relationship;
+        state.currentGiftMan = sanitizeMan(parsed.currentGiftMan);
+        state.priorGiftsMan = sanitizeMan(parsed.priorGiftsMan);
+        state.marriageBirth = Boolean(parsed.marriageBirth);
+        state.filingCredit = parsed.filingCredit !== false;
+      }
+    }
+  } catch {}
+
+  // URL fragment overrides (#rel=adult_child&gift=15000&prior=0&mb=1&fc=1)
+  if (location.hash && location.hash.length > 1) {
+    try {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const rel = params.get('rel');
+      if (rel && Object.hasOwn(RELATIONSHIPS, rel)) state.relationship = rel;
+      if (params.has('gift')) state.currentGiftMan = sanitizeMan(params.get('gift'));
+      if (params.has('prior')) state.priorGiftsMan = sanitizeMan(params.get('prior'));
+      if (params.has('mb')) state.marriageBirth = params.get('mb') === '1';
+      if (params.has('fc')) state.filingCredit = params.get('fc') !== '0';
+    } catch {}
+  }
+  return state;
+}
+
+let state = loadInitialState();
+
+function persistState() {
+  try {
+    localStorage.setItem('archive:kr-gift-tax:v001:' + stateStorageKey, JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION }));
+  } catch {}
+}
+
+function hasUnsavedWork() {
+  return state.currentGiftMan > 0 || state.priorGiftsMan > 0;
+}
+
+function renderFormattedText(node, raw) {
+  const parts = String(raw ?? '').split(/(\*\*[^*]+\*\*)/g);
+  node.textContent = '';
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.appendChild(strong);
+    } else {
+      node.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const val = t[node.dataset.text];
+    if (typeof val === 'string' && val.includes('**')) renderFormattedText(node, val);
+    else node.textContent = val;
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'kr-gift-tax', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  renderCalc();
+}
+
+function renderCalc() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = calculateGiftTax({
+    relationship: state.relationship,
+    currentGiftWon: state.currentGiftMan * 10_000,
+    priorGiftsWon: state.priorGiftsMan * 10_000,
+    marriageBirth: state.marriageBirth,
+    filingCredit: state.filingCredit
+  });
+
+  // Update relationship pills
+  for (const btn of document.querySelectorAll('.rel-btn')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.rel === res.relationship));
+  }
+
+  // Update inputs & readings
+  const curInput = el('currentGiftInput');
+  const priorInput = el('priorGiftsInput');
+  if (document.activeElement !== curInput) curInput.value = String(state.currentGiftMan);
+  if (document.activeElement !== priorInput) priorInput.value = String(state.priorGiftsMan);
+
+  const curWon = res.currentGiftWon;
+  const priorWon = res.priorGiftsWon;
+  el('currentReading').textContent = code === 'ko'
+    ? `${formatKoreanUnits(curWon)} (₩${curWon.toLocaleString('en-US')})`
+    : `₩${curWon.toLocaleString('en-US')} (${formatKoreanUnits(curWon)})`;
+  el('priorReading').textContent = code === 'ko'
+    ? `${formatKoreanUnits(priorWon)} (₩${priorWon.toLocaleString('en-US')})`
+    : `₩${priorWon.toLocaleString('en-US')} (${formatKoreanUnits(priorWon)})`;
+
+  // Marriage/Birth toggle state
+  const mbToggle = el('marriageBirthToggle');
+  const mbRow = el('marriageBirthRow');
+  const mbDesc = el('marriageBirthDesc');
+  mbToggle.disabled = !res.marriageBirthEligible;
+  mbToggle.checked = res.marriageBirthApplied;
+  mbRow.classList.toggle('is-disabled', !res.marriageBirthEligible);
+  mbDesc.textContent = res.marriageBirthEligible ? t.marriageBirthSub : t.marriageBirthDisabled;
+
+  el('filingCreditToggle').checked = res.filingCreditApplied;
+
+  // Hero readouts
+  el('remainingOut').textContent = formatKRW(res.remainingAfter, code);
+  const taxOut = el('taxOut');
+  taxOut.textContent = formatKRW(res.finalTax, code);
+  taxOut.classList.toggle('tax-due', res.finalTax > 0);
+
+  const statusEl = el('heroStatus');
+  statusEl.classList.remove('is-free', 'is-tax');
+  if (res.currentGiftWon === 0 && res.priorGiftsWon === 0) {
+    statusEl.textContent = t.heroEmptyTag;
+  } else if (res.taxableAdded <= 0 && res.finalTax === 0) {
+    statusEl.textContent = t.heroTaxFreeTag;
+    statusEl.classList.add('is-free');
+  } else {
+    statusEl.textContent = `${t.heroTaxDueTag}: ${formatKRW(res.taxableTotal, code)}`;
+    statusEl.classList.add('is-tax');
+  }
+
+  // Bar widths
+  const scale = Math.max(res.totalExemption, res.total10yGift, 1);
+  el('barPrior').style.width = ((res.usedByPrior / scale) * 100).toFixed(2) + '%';
+  el('barCurrent').style.width = ((res.usedByCurrent / scale) * 100).toFixed(2) + '%';
+  el('barTaxable').style.width = ((res.taxableTotal / scale) * 100).toFixed(2) + '%';
+  el('barRemaining').style.width = ((res.remainingAfter / scale) * 100).toFixed(2) + '%';
+
+  // Ledger breakdown
+  el('bdCurrent').textContent = formatKRW(res.currentGiftWon, code);
+  el('bdPrior').textContent = formatKRW(res.priorGiftsWon, code);
+  el('bdTotal10y').textContent = formatKRW(res.total10yGift, code);
+  el('bdExemption').textContent = formatKRW(res.totalExemption, code);
+  el('bdTaxable').textContent = formatKRW(res.taxableTotal, code);
+  el('bdRate').textContent = res.appliedRate > 0
+    ? `${Math.round(res.appliedRate * 100)}% (−${formatShortMan(res.progressiveDeduction, code)})`
+    : '—';
+  el('bdCalcTax').textContent = res.priorTaxCredit > 0
+    ? `${formatKRW(res.calculatedTax, code)} (−${formatShortMan(res.priorTaxCredit, code)})`
+    : formatKRW(res.calculatedTax, code);
+  el('bdCredit').textContent = res.filingCredit > 0 ? `−${formatKRW(res.filingCredit, code)}` : formatKRW(0, code);
+  el('bdFinalTax').textContent = formatKRW(res.finalTax, code);
+  el('bdEffRate').textContent = (res.effectiveRate * 100).toFixed(2) + '%';
+
+  // Update progressive deduction formatting in table
+  const deds = [0, 10_000_000, 60_000_000, 160_000_000, 460_000_000];
+  for (let i = 0; i < deds.length; i++) {
+    const cell = el('ded' + i);
+    if (cell) cell.textContent = formatKRW(deds[i], code);
+  }
+  for (const row of document.querySelectorAll('.brackets-table tbody tr')) {
+    row.classList.toggle('is-active', Number(row.dataset.tier) === res.tierIndex);
+  }
+}
+
+function shareUrl() {
+  const params = new URLSearchParams({
+    rel: state.relationship,
+    gift: String(state.currentGiftMan),
+    prior: String(state.priorGiftsMan),
+    mb: state.marriageBirth ? '1' : '0',
+    fc: state.filingCredit ? '1' : '0'
+  });
+  const base = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/kr-gift-tax/'
+    : location.origin + location.pathname;
+  return `${base}#${params.toString()}`;
+}
+
+function buildSummaryText() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = calculateGiftTax({
+    relationship: state.relationship,
+    currentGiftWon: state.currentGiftMan * 10_000,
+    priorGiftsWon: state.priorGiftsMan * 10_000,
+    marriageBirth: state.marriageBirth,
+    filingCredit: state.filingCredit
+  });
+  const relName = t['rel_' + res.relationship];
+  if (code === 'ko') {
+    return [
+      `[증여세 10년 비과세 계산 결과]`,
+      `• 관계: ${relName}${res.marriageBirthApplied ? ' (혼인·출산 +1억 포함)' : ''}`,
+      `• 이번 증여: ${formatKRW(res.currentGiftWon, 'ko')} / 10년 기증여: ${formatKRW(res.priorGiftsWon, 'ko')}`,
+      `• 적용 공제 한도: ${formatKRW(res.totalExemption, 'ko')} (남은 한도: ${formatKRW(res.remainingAfter, 'ko')})`,
+      `• 예상 납부세액: ${formatKRW(res.finalTax, 'ko')}${res.filingCreditApplied ? ' (신고공제 3% 반영)' : ''}`,
+      shareUrl()
+    ].join('\n');
+  }
+  return [
+    `[KR 10-Yr Gift Tax Simulation]`,
+    `• Relationship: ${relName}${res.marriageBirthApplied ? ' (+100M Marriage/Birth)' : ''}`,
+    `• Current gift: ${formatKRW(res.currentGiftWon, 'en')} | Prior 10y: ${formatKRW(res.priorGiftsWon, 'en')}`,
+    `• Exemption: ${formatKRW(res.totalExemption, 'en')} (Remaining: ${formatKRW(res.remainingAfter, 'en')})`,
+    `• Estimated tax: ${formatKRW(res.finalTax, 'en')}${res.filingCreditApplied ? ' (3% credit incl.)' : ''}`,
+    shareUrl()
+  ].join('\n');
+}
+
+// Event bindings
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:kr-gift-tax:v001:' + langStorageKey, choice);
+    else localStorage.removeItem('archive:kr-gift-tax:v001:' + langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+el('help').onclick = () => dialog.showModal();
+document.addEventListener('keydown', e => {
+  if (e.key === '?' && !e.ctrlKey && !e.metaKey && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+    if (!dialog.open) dialog.showModal();
+  }
+});
+
+for (const btn of document.querySelectorAll('.rel-btn')) {
+  btn.onclick = () => {
+    state.relationship = btn.dataset.rel;
+    if (!RELATIONSHIPS[state.relationship].marriageBirthEligible) state.marriageBirth = false;
+    persistState();
+    renderCalc();
+  };
+}
+
+el('currentGiftInput').oninput = e => {
+  state.currentGiftMan = sanitizeMan(e.target.value);
+  persistState();
+  renderCalc();
+};
+
+el('priorGiftsInput').oninput = e => {
+  state.priorGiftsMan = sanitizeMan(e.target.value);
+  persistState();
+  renderCalc();
+};
+
+for (const chip of document.querySelectorAll('.chip-btn')) {
+  chip.onclick = () => {
+    const add = Number(chip.dataset.add) || 0;
+    if (chip.dataset.target === 'current') {
+      state.currentGiftMan = sanitizeMan(state.currentGiftMan + add);
+      el('currentGiftInput').value = String(state.currentGiftMan);
+    } else {
+      state.priorGiftsMan = sanitizeMan(state.priorGiftsMan + add);
+      el('priorGiftsInput').value = String(state.priorGiftsMan);
+    }
+    persistState();
+    renderCalc();
+  };
+}
+
+el('marriageBirthToggle').onchange = e => {
+  state.marriageBirth = Boolean(e.target.checked);
+  persistState();
+  renderCalc();
+};
+
+el('filingCreditToggle').onchange = e => {
+  state.filingCredit = Boolean(e.target.checked);
+  persistState();
+  renderCalc();
+};
+
+el('copyBtn').onclick = async () => {
+  const t = messages[currentLang()];
+  const text = buildSummaryText();
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copiedToast);
+      return;
+    }
+  } catch {}
+  showToast(t.copyFallbackToast, 2400);
+};
+
+el('shareBtn').onclick = async () => {
+  const t = messages[currentLang()];
+  const text = buildSummaryText();
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t.appTitle, text });
+      showToast(t.sharedToast);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copiedToast);
+      return;
+    }
+  } catch {}
+  showToast(t.copyFallbackToast, 2400);
+};
+
+el('sampleBtn').onclick = () => {
+  state = {
+    schemaVersion: SCHEMA_VERSION,
+    relationship: 'adult_child',
+    currentGiftMan: 15000,
+    priorGiftsMan: 0,
+    marriageBirth: true,
+    filingCredit: true
+  };
+  el('currentGiftInput').value = '15000';
+  el('priorGiftsInput').value = '0';
+  persistState();
+  renderCalc();
+  showToast(messages[currentLang()].sampleToast, 2200);
+};
+
+el('reset').onclick = () => {
+  const t = messages[currentLang()];
+  if (state.currentGiftMan > 0 || state.priorGiftsMan > 0 || state.marriageBirth || state.relationship !== 'adult_child' || !state.filingCredit) {
+    lastClearedSnapshot = { ...state };
+    state = { ...DEFAULT_STATE };
+    el('currentGiftInput').value = '0';
+    el('priorGiftsInput').value = '0';
+    persistState();
+    renderCalc();
+    showToast(t.clearedToast, 4000, true);
+  } else {
+    showToast(t.clearedToast, 1600, false);
+  }
+};
+
+undoResetBtn.onclick = () => {
+  if (!lastClearedSnapshot) return;
+  state = { ...lastClearedSnapshot };
+  lastClearedSnapshot = null;
+  el('currentGiftInput').value = String(state.currentGiftMan);
+  el('priorGiftsInput').value = String(state.priorGiftsMan);
+  persistState();
+  renderCalc();
+  hideToast();
+};
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'kr-gift-tax-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
