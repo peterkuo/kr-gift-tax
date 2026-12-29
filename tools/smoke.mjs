@@ -4,8 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-import { startStaticServer, findBrowserExecutable, runSmokeGates } from '../../webapp-kit/tools/stability-smoke.mjs';
-import { acquireSlot, releaseSlot } from '../../webapp-kit/tools/concurrency-gate.mjs';
+import { startStaticServer, runSmokeGates } from './smoke-gates.mjs';
+import { fileURLToPath } from 'node:url';
+// CI installs its own Chromium. Keep local Chrome discovery and explicit overrides.
+const ciChrome = process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true'
+  ? (await import('playwright')).chromium.executablePath() : null;
 
 class Cdp {
   constructor(wsUrl) {
@@ -50,7 +53,7 @@ async function launchCdp(executable) {
   const userDataDir = mkdtempSync(join(tmpdir(), 'kr-gift-smoke-'));
   const portFile = join(userDataDir, 'DevToolsActivePort');
   const proc = spawn(executable, [
-    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--headless=new', ...(ciChrome ? ['--no-sandbox'] : []), '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', '--disable-features=msEdgeStartupBoost',
     '--remote-debugging-port=0', `--user-data-dir=${userDataDir}`, 'about:blank'
   ], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
@@ -100,11 +103,10 @@ async function evalJs(client, expr) {
   return res?.result?.value;
 }
 
-const executable = findBrowserExecutable();
-if (!executable) throw Error('No Chromium/Edge binary found.');
+const executable = process.env.WEBAPP_BROWSER || ciChrome || ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
+if (!executable) throw Error('No Chrome/Chromium binary found.');
 
-const appDir = new URL('../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-const slot = await acquireSlot('kr-gift-tax-smoke', 'app smoke test', { ttlSeconds: 120, waitSeconds: 60 });
+const appDir = fileURLToPath(new URL('../', import.meta.url));
 const srv = await startStaticServer(appDir);
 const browser = await launchCdp(executable);
 
@@ -185,5 +187,4 @@ try {
 } finally {
   await browser.dispose();
   await srv.close();
-  releaseSlot(slot.token);
 }
