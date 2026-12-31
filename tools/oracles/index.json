@@ -1,0 +1,734 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "kr-gift-tax",
+  "cases": [
+    {
+      "id": "KR-GIFT-SPEC-C1-ADULT-150M-NOMB",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "docs/LAW-SPEC.md#Case-1"
+      ],
+      "input": {
+        "relationship": "adult_child",
+        "currentGiftWon": "150000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "totalExemption": "50000000",
+        "taxableTotal": "100000000",
+        "appliedRatePct": "10",
+        "calculatedTax": "10000000",
+        "filingCredit": "0",
+        "finalTax": "10000000"
+      },
+      "derivation": [
+        "Adult child 10-year exemption (Art. 53) = 50,000,000 KRW; marriage/birth off = +0",
+        "Taxable base = max(0, 150,000,000 - 50,000,000) = 100,000,000 KRW",
+        "Tier 1 (<= 100,000,000 KRW at 10%): floor(100,000,000 * 10 / 100) = 10,000,000 KRW",
+        "Filing credit off -> finalTax = 10,000,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-SPEC-C2-ADULT-150M-MB",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "docs/LAW-SPEC.md#Case-2"
+      ],
+      "input": {
+        "relationship": "adult_child",
+        "currentGiftWon": "150000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": true,
+        "filingCredit": true
+      },
+      "expected": {
+        "marriageBirthApplied": true,
+        "totalExemption": "150000000",
+        "taxableTotal": "0",
+        "remainingAfter": "0",
+        "calculatedTax": "0",
+        "finalTax": "0",
+        "tierIndex": "-1"
+      },
+      "derivation": [
+        "Adult child base exemption 50,000,000 + Art. 53-2 marriage/childbirth 100,000,000 = 150,000,000 KRW",
+        "Taxable base = max(0, 150,000,000 - 150,000,000) = 0 KRW",
+        "Calculated tax = 0 KRW, finalTax = 0 KRW, tierIndex = -1"
+      ]
+    },
+    {
+      "id": "KR-GIFT-SPEC-C3-SPOUSE-600M-EXACT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "docs/LAW-SPEC.md#Case-3"
+      ],
+      "input": {
+        "relationship": "spouse",
+        "currentGiftWon": "600000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "totalExemption": "600000000",
+        "taxableTotal": "0",
+        "remainingAfter": "0",
+        "calculatedTax": "0",
+        "finalTax": "0"
+      },
+      "derivation": [
+        "Spouse 10-year exemption (Art. 53) = 600,000,000 KRW",
+        "Gift 600,000,000 exactly exhausts exemption -> taxableTotal = 0 KRW, remainingAfter = 0 KRW, finalTax = 0 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-SPEC-C4-ADULT-350M-TIER2",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "docs/LAW-SPEC.md#Case-4"
+      ],
+      "input": {
+        "relationship": "adult_child",
+        "currentGiftWon": "350000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "totalExemption": "50000000",
+        "taxableTotal": "300000000",
+        "appliedRatePct": "20",
+        "progressiveDeduction": "10000000",
+        "tierIndex": "1",
+        "calculatedTax": "50000000",
+        "finalTax": "50000000"
+      },
+      "derivation": [
+        "Adult child exemption = 50,000,000 KRW -> taxableTotal = 300,000,000 KRW",
+        "Tier 1 (0..100M @ 10%) = 10,000,000 KRW",
+        "Tier 2 (100M..300M @ 20%) = 200,000,000 * 0.20 = 40,000,000 KRW",
+        "Total = 10M + 40M = 50,000,000 KRW (equals 300M * 0.20 - 10M)"
+      ]
+    },
+    {
+      "id": "KR-GIFT-SPEC-C5-MINOR-20M-EXACT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "docs/LAW-SPEC.md#Case-5"
+      ],
+      "input": {
+        "relationship": "minor_child",
+        "currentGiftWon": "20000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "totalExemption": "20000000",
+        "taxableTotal": "0",
+        "remainingAfter": "0",
+        "finalTax": "0"
+      },
+      "derivation": [
+        "Minor child 10-year exemption (Art. 53) = 20,000,000 KRW",
+        "Gift 20,000,000 exactly exhausts exemption -> taxableTotal = 0 KRW, finalTax = 0 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-SPOUSE-700M-CREDIT",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "relationship": "spouse",
+        "currentGiftWon": "700000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": true,
+        "filingCredit": true
+      },
+      "expected": {
+        "marriageBirthEligible": false,
+        "marriageBirthApplied": false,
+        "totalExemption": "600000000",
+        "taxableTotal": "100000000",
+        "calculatedTax": "10000000",
+        "filingCredit": "300000",
+        "finalTax": "9700000"
+      },
+      "derivation": [
+        "Spouse is NOT eligible for Art. 53-2 marriage/childbirth add-on -> totalExemption = 600,000,000 KRW",
+        "Taxable base = 100,000,000 KRW -> calculatedTax = 10,000,000 KRW",
+        "Art. 69 3% filing credit = floor(10,000,000 * 3 / 100) = 300,000 KRW",
+        "finalTax = 10,000,000 - 300,000 = 9,700,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-MINOR-50M-NOCREDIT",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "relationship": "minor_child",
+        "currentGiftWon": "50000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "totalExemption": "20000000",
+        "taxableTotal": "30000000",
+        "calculatedTax": "3000000",
+        "finalTax": "3000000"
+      },
+      "derivation": [
+        "Minor child exemption = 20,000,000 KRW -> taxableTotal = 30,000,000 KRW",
+        "10% = 3,000,000 KRW; filing credit off -> finalTax = 3,000,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-OTHER-20M-MB-IGNORED",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "relationship": "other",
+        "currentGiftWon": "20000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": true,
+        "filingCredit": false
+      },
+      "expected": {
+        "marriageBirthEligible": false,
+        "marriageBirthApplied": false,
+        "totalExemption": "10000000",
+        "taxableTotal": "10000000",
+        "finalTax": "1000000"
+      },
+      "derivation": [
+        "Other relative exemption = 10,000,000 KRW; Art. 53-2 marriage/childbirth ignored",
+        "Taxable base = 10,000,000 KRW -> 10% = 1,000,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-PARENT-150M-MB-IGNORED",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "relationship": "parent",
+        "currentGiftWon": "150000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": true,
+        "filingCredit": true
+      },
+      "expected": {
+        "marriageBirthEligible": false,
+        "marriageBirthApplied": false,
+        "totalExemption": "50000000",
+        "taxableTotal": "100000000",
+        "calculatedTax": "10000000",
+        "filingCredit": "300000",
+        "finalTax": "9700000"
+      },
+      "derivation": [
+        "Gift from child to parent (lineal ascendant) gets 50,000,000 KRW base exemption; Art. 53-2 does NOT apply",
+        "Taxable base = 100,000,000 KRW -> 10% = 10,000,000 KRW; less 3% (300,000) = 9,700,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-AGG-PRIOR-100M-CUR-100M",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "relationship": "adult_child",
+        "currentGiftWon": "100000000",
+        "priorGiftsWon": "100000000",
+        "marriageBirth": false,
+        "filingCredit": true
+      },
+      "expected": {
+        "total10yGift": "200000000",
+        "taxablePrior": "50000000",
+        "taxableTotal": "150000000",
+        "priorTaxCredit": "5000000",
+        "totalCalculatedTax": "20000000",
+        "calculatedTax": "15000000",
+        "filingCredit": "450000",
+        "finalTax": "14550000"
+      },
+      "derivation": [
+        "10-yr aggregate = 100M prior + 100M current = 200M KRW; exemption = 50M KRW",
+        "Prior taxable = 50M -> prior tax credit = 5,000,000 KRW",
+        "Total taxable = 150M -> total tax = 150M * 0.20 - 10M = 20,000,000 KRW",
+        "Net calculated tax = 20M - 5M = 15,000,000 KRW; less 3% (450,000) = 14,550,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-BRACKET-500M-TIER2",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "relationship": "other",
+        "currentGiftWon": "510000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "taxableTotal": "500000000",
+        "appliedRatePct": "20",
+        "tierIndex": "1",
+        "calculatedTax": "90000000",
+        "finalTax": "90000000"
+      },
+      "derivation": [
+        "Taxable base = 510M - 10M = 500M KRW (exact upper endpoint of Tier 2)",
+        "100M * 10% + 400M * 20% = 10M + 80M = 90,000,000 KRW"
+      ]
+    },
+    {
+      "id": "KR-GIFT-BRACKET-1B-TIER3",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "relationship": "other",
+        "currentGiftWon": "1010000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "taxableTotal": "1000000000",
+        "appliedRatePct": "30",
+        "progressiveDeduction": "60000000",
+        "tierIndex": "2",
+        "calculatedTax": "240000000",
+        "finalTax": "240000000"
+      },
+      "derivation": [
+        "Taxable base = 1,010M - 10M = 1,000M KRW (exact upper endpoint of Tier 3)",
+        "90M + 500M * 30% = 90M + 150M = 240,000,000 KRW (equals 1B * 0.30 - 60M)"
+      ]
+    },
+    {
+      "id": "KR-GIFT-BRACKET-3B-TIER4",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "relationship": "other",
+        "currentGiftWon": "3010000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "taxableTotal": "3000000000",
+        "appliedRatePct": "40",
+        "progressiveDeduction": "160000000",
+        "tierIndex": "3",
+        "calculatedTax": "1040000000",
+        "finalTax": "1040000000"
+      },
+      "derivation": [
+        "Taxable base = 3,010M - 10M = 3,000M KRW (exact upper endpoint of Tier 4)",
+        "240M + 2B * 40% = 240M + 800M = 1,040,000,000 KRW (equals 3B * 0.40 - 160M)"
+      ]
+    },
+    {
+      "id": "KR-GIFT-BRACKET-4B-TIER5",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "relationship": "other",
+        "currentGiftWon": "4010000000",
+        "priorGiftsWon": "0",
+        "marriageBirth": false,
+        "filingCredit": false
+      },
+      "expected": {
+        "taxableTotal": "4000000000",
+        "appliedRatePct": "50",
+        "progressiveDeduction": "460000000",
+        "tierIndex": "4",
+        "calculatedTax": "1540000000",
+        "finalTax": "1540000000"
+      },
+      "derivation": [
+        "Taxable base = 4,010M - 10M = 4,000M KRW (Tier 5)",
+        "1,040M + 1B * 50% = 1,540,000,000 KRW (equals 4B * 0.50 - 460M)"
+      ]
+    },
+    {
+      "id": "KR-GIFT-FLOAT-FIX-57000",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "kr-gift-tax-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "calculator-kit-bigint-fix"
+      ],
+      "input": {
+        "relationship": "adult_child",
+        "currentGiftWon": "57000",
+        "priorGiftsWon": "50000000",
+        "marriageBirth": false,
+        "filingCredit": true
+      },
+      "expected": {
+        "taxableTotal": "57000",
+        "calculatedTax": "5700",
+        "filingCredit": "171",
+        "finalTax": "5529"
+      },
+      "derivation": [
+        "Prior gifts 50M exhaust adult_child exemption -> current 57,000 KRW fully taxable in Tier 1 (10%)",
+        "Exact calculatedTax = floor(57,000 * 10 / 100) = 5,700 KRW",
+        "Exact 3% filing credit = floor(5,700 * 3 / 100) = 171 KRW computed purely in BigInt without binary floating-point rounding",
+        "Exact finalTax = 5,700 - 171 = 5,529 KRW"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "KR-GIFT-TAX-AMOUNT-001: Whole non-negative KRW up to 100,000,000,000,000 (100조 원) with comma grouping",
+      "digits": 0,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "min": "0",
+      "max": "100000000000000",
+      "grouped": [
+        "150,000,000",
+        150000000
+      ],
+      "extra": [
+        [
+          "-1",
+          null
+        ],
+        [
+          "150.5",
+          null
+        ],
+        [
+          "1,23",
+          null
+        ],
+        [
+          "1e8",
+          null
+        ],
+        [
+          "100000000000000",
+          100000000000000
+        ],
+        [
+          "100000000000001",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "currentGiftField": {
+        "basis": "KR-GIFT-TAX-P2-001: Negative, fractional, empty, or over-cap current gift retracts finalTax and recovers cleanly",
+        "field": "currentGiftWon",
+        "outputId": "finalTax",
+        "valid": [
+          "150000000",
+          9700000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-10000",
+            null
+          ],
+          [
+            "150000000.5",
+            null
+          ],
+          [
+            "1,23",
+            null
+          ],
+          [
+            "100000000000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "150,000,000",
+            9700000
+          ]
+        ]
+      },
+      "priorGiftsField": {
+        "basis": "KR-GIFT-TAX-FIELD-PRIOR-001: Invalid prior 10-yr gift retracts finalTax and recovers cleanly",
+        "field": "priorGiftsWon",
+        "outputId": "finalTax",
+        "valid": [
+          {
+            "currentGiftWon": "100000000",
+            "priorGiftsWon": "100000000"
+          },
+          14550000
+        ],
+        "cases": [
+          [
+            {
+              "currentGiftWon": "100000000",
+              "priorGiftsWon": ""
+            },
+            null
+          ],
+          [
+            {
+              "currentGiftWon": "100000000",
+              "priorGiftsWon": "-1"
+            },
+            null
+          ],
+          [
+            {
+              "currentGiftWon": "100000000",
+              "priorGiftsWon": "100000000000001"
+            },
+            null
+          ],
+          [
+            {
+              "currentGiftWon": "100000000",
+              "priorGiftsWon": "0"
+            },
+            4850000
+          ],
+          [
+            {
+              "currentGiftWon": "100000000",
+              "priorGiftsWon": "100000000"
+            },
+            14550000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "tier1ToTier2Boundary": {
+        "basis": "KR-GIFT-TIER-100M-BOUNDARY: Art. 56 / Art. 26 10% -> 20% bracket transition at 100,000,000 KRW taxable base",
+        "field": "currentGiftWon",
+        "outputId": "appliedRatePct",
+        "before": [
+          {
+            "relationship": "adult_child",
+            "currentGiftWon": "149999999"
+          },
+          10
+        ],
+        "at": [
+          {
+            "relationship": "adult_child",
+            "currentGiftWon": "150000000"
+          },
+          10
+        ],
+        "after": [
+          {
+            "relationship": "adult_child",
+            "currentGiftWon": "150000001"
+          },
+          20
+        ]
+      },
+      "tier2ToTier3Boundary": {
+        "basis": "KR-GIFT-TIER-500M-BOUNDARY: 20% -> 30% bracket transition at 500,000,000 KRW taxable base",
+        "field": "currentGiftWon",
+        "outputId": "appliedRatePct",
+        "before": [
+          {
+            "relationship": "other",
+            "currentGiftWon": "509999999"
+          },
+          20
+        ],
+        "at": [
+          {
+            "relationship": "other",
+            "currentGiftWon": "510000000"
+          },
+          20
+        ],
+        "after": [
+          {
+            "relationship": "other",
+            "currentGiftWon": "510000001"
+          },
+          30
+        ]
+      },
+      "exemptionExhaustionBoundary": {
+        "basis": "KR-GIFT-SPOUSE-EXEMPT-BOUNDARY: Spouse 600M KRW exemption exact exhaustion -> 0 KRW vs 10 KRW taxable",
+        "field": "currentGiftWon",
+        "outputId": "calculatedTax",
+        "before": [
+          {
+            "relationship": "spouse",
+            "currentGiftWon": "599999999",
+            "filingCredit": false
+          },
+          0
+        ],
+        "at": [
+          {
+            "relationship": "spouse",
+            "currentGiftWon": "600000000",
+            "filingCredit": false
+          },
+          0
+        ],
+        "after": [
+          {
+            "relationship": "spouse",
+            "currentGiftWon": "600000010",
+            "filingCredit": false
+          },
+          1
+        ]
+      },
+      "marriageBirthEligibilityBoundary": {
+        "basis": "KR-GIFT-ART53-2-BOUNDARY: Marriage/childbirth +100M KRW applies to adult_child but not parent/spouse",
+        "field": "relationship",
+        "outputId": "totalExemption",
+        "before": [
+          {
+            "relationship": "adult_child",
+            "marriageBirth": true
+          },
+          150000000
+        ],
+        "at": [
+          {
+            "relationship": "parent",
+            "marriageBirth": true
+          },
+          50000000
+        ],
+        "after": [
+          {
+            "relationship": "spouse",
+            "marriageBirth": true
+          },
+          600000000
+        ]
+      },
+      "staleYearRuleSetBoundary": {
+        "basis": "KR-GIFT-R274-YEAR-BOUNDARY: Active window 2024-01-01 to 2026-12-31; rejects 2027-01-01 outside ruleSet",
+        "field": "currentGiftWon",
+        "outputId": "finalTax",
+        "before": [
+          {
+            "evaluationDate": "2024-01-01",
+            "relationship": "adult_child",
+            "currentGiftWon": "150000000",
+            "filingCredit": false
+          },
+          10000000
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-12-31",
+            "relationship": "adult_child",
+            "currentGiftWon": "150000000",
+            "filingCredit": false
+          },
+          10000000
+        ],
+        "after": [
+          {
+            "evaluationDate": "2027-01-01",
+            "relationship": "adult_child",
+            "currentGiftWon": "150000000",
+            "filingCredit": false
+          },
+          null
+        ]
+      }
+    }
+  }
+}

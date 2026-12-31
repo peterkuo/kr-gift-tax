@@ -1,45 +1,74 @@
 'use strict';
 
-// Korean Inheritance and Gift Tax Act (상속세 및 증여세법) 2026 statutory constants.
-const RELATIONSHIPS = Object.freeze({
-  spouse: Object.freeze({
-    id: 'spouse',
-    exemption: 600_000_000,
-    marriageBirthEligible: false
-  }),
-  adult_child: Object.freeze({
-    id: 'adult_child',
-    exemption: 50_000_000,
-    marriageBirthEligible: true
-  }),
-  minor_child: Object.freeze({
-    id: 'minor_child',
-    exemption: 20_000_000,
-    marriageBirthEligible: true
-  }),
-  parent: Object.freeze({
-    id: 'parent',
-    exemption: 50_000_000,
-    marriageBirthEligible: false
-  }),
-  other: Object.freeze({
-    id: 'other',
-    exemption: 10_000_000,
-    marriageBirthEligible: false
-  })
+// Single-engine calculator-kit adapter for kr-gift-tax.
+// Source of truth: tools/calculator-kit/descriptor.json -> calc-kit.js + calc-descriptor.js.
+// Preserves the legacy tax.js public API while executing all calculations in exact BigInt.
+const _ck = (typeof module !== 'undefined' && module.exports)
+  ? require('./calc-kit.js')
+  : globalThis.CalculatorKit;
+const _desc = (typeof module !== 'undefined' && module.exports)
+  ? require('./calc-descriptor.js')
+  : globalThis.CalculatorDescriptor;
+
+if (!_ck || !_desc) {
+  throw new Error('kr-gift-tax: calc-kit.js and calc-descriptor.js must load before tax.js');
+}
+
+const _engine = _ck.createCalculatorEngine(_desc);
+const _ruleSet = _desc.ruleSets[0];
+const _params = _desc.params[_ruleSet.paramsRef];
+
+const LAW_META = Object.freeze({
+  ruleSetId: _ruleSet.id,
+  region: _desc.LAW_META.region,
+  jurisdiction: _desc.LAW_META.jurisdiction,
+  taxYear: _desc.LAW_META.taxYear,
+  effectiveFrom: _desc.LAW_META.effectiveFrom,
+  effectiveTo: _desc.LAW_META.effectiveTo,
+  reviewDue: _desc.LAW_META.reviewDue,
+  authority: _desc.LAW_META.authority,
+  officialUrl: _desc.LAW_META.officialUrl,
+  checkedAt: _desc.LAW_META.checkedAt,
+  timeZone: _desc.LAW_META.timeZone,
+  currency: _desc.format.currency
 });
 
-const MARRIAGE_BIRTH_EXEMPTION = 100_000_000;
-const FILING_CREDIT_RATE = 0.03;
-const MAX_WON = 100_000_000_000_000; // 100조 원 cap to prevent precision loss
+const STORAGE_KEYS = Object.freeze({
+  legacyState: 'kr-gift-tax.state',
+  stateV2: 'kr-gift-tax.state.v2',
+  lang: 'kr-gift-tax.language'
+});
 
-const BRACKETS = Object.freeze([
-  Object.freeze({ max: 100_000_000, rate: 0.10, deduction: 0 }),
-  Object.freeze({ max: 500_000_000, rate: 0.20, deduction: 10_000_000 }),
-  Object.freeze({ max: 1_000_000_000, rate: 0.30, deduction: 60_000_000 }),
-  Object.freeze({ max: 3_000_000_000, rate: 0.40, deduction: 160_000_000 }),
-  Object.freeze({ max: Infinity, rate: 0.50, deduction: 460_000_000 })
-]);
+// Active rule-set evaluation date inside the verified 2024-01-01 .. 2026-12-31 law window.
+const DEFAULT_EVAL_DATE = LAW_META.effectiveTo;
+
+const MAX_WON = Number(_params.maxWon);
+const MAX_MAN = Math.floor(MAX_WON / 10_000);
+const MARRIAGE_BIRTH_EXEMPTION = Number(_params.marriageBirthBonusWon);
+const FILING_CREDIT_RATE = Number(_params.filingCreditRatePct) / 100;
+
+const RELATIONSHIPS = Object.freeze(
+  Object.fromEntries(
+    Object.entries(_params.relationships).map(([id, cfg]) => [
+      id,
+      Object.freeze({
+        id,
+        exemption: Number(cfg.exemption),
+        marriageBirthEligible: Boolean(cfg.marriageBirthEligible)
+      })
+    ])
+  )
+);
+
+const BRACKETS = Object.freeze(
+  _params.progressiveTiers.map((tier, idx) =>
+    Object.freeze({
+      max: tier.upTo === null ? Infinity : Number(tier.upTo),
+      rate: Number(tier.rateNum) / 100,
+      deduction: Number(_params.deductionTable[idx].value)
+    })
+  )
+);
 
 function clampWon(value) {
   const num = Number(value);
@@ -47,87 +76,154 @@ function clampWon(value) {
   return Math.min(MAX_WON, Math.round(num));
 }
 
+function validateManDraft(raw) {
+  if (typeof raw !== 'string') {
+    if (typeof raw === 'number' && Number.isSafeInteger(raw) && raw >= 0 && raw <= MAX_MAN) {
+      return { ok: true, value: raw, status: 'ok', reason: null };
+    }
+    return { ok: false, value: null, status: 'invalid', reason: 'invalid-characters' };
+  }
+  const parsed = _ck.parseStrictInputNumber(raw, {
+    digits: 0,
+    decimal: '.',
+    group: ',',
+    allowGrouping: true,
+    signed: false,
+    min: 0n,
+    max: BigInt(MAX_MAN)
+  });
+  if (parsed.status !== 'ok') {
+    return { ok: false, value: null, status: parsed.status, reason: parsed.reason };
+  }
+  return { ok: true, value: _ck.toSafeIntegerOrThrow(parsed.value), status: 'ok', reason: null };
+}
+
+function checkReviewDue(now = new Date()) {
+  const dueInfo = _ck.checkLawReviewDue(LAW_META, now);
+  const resolved = _ck.resolveUiEvaluationDate(_desc, undefined, now);
+  return {
+    due: Boolean(dueInfo.due || resolved.reviewDue),
+    localDate: resolved.localDate || dueInfo.localDate,
+    status: resolved.status,
+    evaluationDate: resolved.evaluationDate,
+    staleRuleFallback: Boolean(resolved.staleRuleFallback)
+  };
+}
+
+function _toWonStr(v) {
+  if (typeof v === 'bigint') return v.toString();
+  if (typeof v === 'string') return v.trim();
+  return String(clampWon(v));
+}
+
+function evaluateGiftTaxSafe(input = {}, options = {}) {
+  const evalDate = options.evaluationDate !== undefined ? options.evaluationDate : DEFAULT_EVAL_DATE;
+  const relRaw = input.relationship !== undefined ? String(input.relationship) : 'adult_child';
+  const curWonRaw = input.currentGiftWon !== undefined
+    ? (typeof input.currentGiftWon === 'bigint' ? input.currentGiftWon.toString() : String(input.currentGiftWon))
+    : '0';
+  const priorWonRaw = input.priorGiftsWon !== undefined
+    ? (typeof input.priorGiftsWon === 'bigint' ? input.priorGiftsWon.toString() : String(input.priorGiftsWon))
+    : '0';
+
+  const res = _engine.evaluate({
+    relationship: relRaw,
+    currentGiftWon: curWonRaw,
+    priorGiftsWon: priorWonRaw,
+    marriageBirth: Boolean(input.marriageBirth),
+    filingCredit: input.filingCredit !== false
+  }, { evaluationDate: evalDate });
+
+  if (!res.actionsAllowed) {
+    return {
+      ok: false,
+      status: res.status,
+      errorField: res.errorField,
+      reason: res.reason,
+      reviewNotice: res.reviewNotice
+    };
+  }
+
+  const o = res.snapshot.outputs;
+  const curWonNum = _ck.toSafeIntegerOrThrow(o.currentGiftWon);
+  const finalTaxNum = _ck.toSafeIntegerOrThrow(o.finalTax);
+  return {
+    ok: true,
+    ruleSetId: res.snapshot.ruleSetId,
+    evaluationDate: res.snapshot.evaluationDate,
+    reviewNotice: res.snapshot.reviewNotice,
+    relationship: relRaw,
+    marriageBirthEligible: Boolean(o.marriageBirthEligible),
+    marriageBirthApplied: Boolean(o.marriageBirthApplied),
+    filingCreditApplied: input.filingCredit !== false,
+    currentGiftWon: curWonNum,
+    priorGiftsWon: _ck.toSafeIntegerOrThrow(o.priorGiftsWon),
+    total10yGift: _ck.toSafeIntegerOrThrow(o.total10yGift),
+    baseExemption: _ck.toSafeIntegerOrThrow(o.baseExemption),
+    marriageBirthExemption: _ck.toSafeIntegerOrThrow(o.marriageBirthExemption),
+    totalExemption: _ck.toSafeIntegerOrThrow(o.totalExemption),
+    remainingBefore: _ck.toSafeIntegerOrThrow(o.remainingBefore),
+    remainingAfter: _ck.toSafeIntegerOrThrow(o.remainingAfter),
+    usedByPrior: _ck.toSafeIntegerOrThrow(o.usedByPrior),
+    usedByCurrent: _ck.toSafeIntegerOrThrow(o.usedByCurrent),
+    totalUsedExemption: _ck.toSafeIntegerOrThrow(o.totalUsedExemption),
+    taxableTotal: _ck.toSafeIntegerOrThrow(o.taxableTotal),
+    taxablePrior: _ck.toSafeIntegerOrThrow(o.taxablePrior),
+    taxableAdded: _ck.toSafeIntegerOrThrow(o.taxableAdded),
+    appliedRatePct: _ck.toSafeIntegerOrThrow(o.appliedRatePct),
+    appliedRate: _ck.toSafeIntegerOrThrow(o.appliedRatePct) / 100,
+    progressiveDeduction: _ck.toSafeIntegerOrThrow(o.progressiveDeduction),
+    tierIndex: _ck.toSafeIntegerOrThrow(o.tierIndex),
+    totalCalculatedTax: _ck.toSafeIntegerOrThrow(o.totalCalculatedTax),
+    priorTaxCredit: _ck.toSafeIntegerOrThrow(o.priorTaxCredit),
+    calculatedTax: _ck.toSafeIntegerOrThrow(o.calculatedTax),
+    filingCredit: _ck.toSafeIntegerOrThrow(o.filingCredit),
+    finalTax: finalTaxNum,
+    effectiveRateBps: _ck.toSafeIntegerOrThrow(o.effectiveRateBps),
+    effectiveRate: curWonNum > 0 ? finalTaxNum / curWonNum : 0,
+    rawOutputs: o
+  };
+}
+
 function bracketTax(taxableBase) {
   const base = clampWon(taxableBase);
   if (base <= 0) return { tax: 0, rate: 0, deduction: 0, tierIndex: -1 };
-  for (let i = 0; i < BRACKETS.length; i++) {
-    const b = BRACKETS[i];
-    if (base <= b.max) {
-      const tax = Math.max(0, Math.floor(base * b.rate - b.deduction));
-      return { tax, rate: b.rate, deduction: b.deduction, tierIndex: i };
-    }
-  }
-  const last = BRACKETS[BRACKETS.length - 1];
+  // Reuse the single calculator-kit engine via adult_child with 50M prior to exhaust base exemption cleanly.
+  const res = evaluateGiftTaxSafe({
+    relationship: 'adult_child',
+    priorGiftsWon: '50000000',
+    currentGiftWon: _toWonStr(base),
+    marriageBirth: false,
+    filingCredit: false
+  });
   return {
-    tax: Math.max(0, Math.floor(base * last.rate - last.deduction)),
-    rate: last.rate,
-    deduction: last.deduction,
-    tierIndex: BRACKETS.length - 1
+    tax: res.calculatedTax,
+    rate: res.appliedRate,
+    deduction: res.progressiveDeduction,
+    tierIndex: res.tierIndex
   };
 }
 
 function calculateGiftTax(input = {}) {
   const relKey = Object.hasOwn(RELATIONSHIPS, input.relationship) ? input.relationship : 'adult_child';
-  const rel = RELATIONSHIPS[relKey];
-  const currentGiftWon = clampWon(input.currentGiftWon);
-  const priorGiftsWon = clampWon(input.priorGiftsWon);
-  const marriageBirthApplied = Boolean(rel.marriageBirthEligible && input.marriageBirth);
-  const filingCreditApplied = input.filingCredit !== false;
-
-  const baseExemption = rel.exemption;
-  const marriageBirthExemption = marriageBirthApplied ? MARRIAGE_BIRTH_EXEMPTION : 0;
-  const totalExemption = baseExemption + marriageBirthExemption;
-
-  const total10yGift = priorGiftsWon + currentGiftWon;
-  const remainingBefore = Math.max(0, totalExemption - priorGiftsWon);
-  const remainingAfter = Math.max(0, totalExemption - total10yGift);
-
-  const usedByPrior = Math.min(priorGiftsWon, totalExemption);
-  const usedByCurrent = Math.min(currentGiftWon, remainingBefore);
-  const totalUsedExemption = usedByPrior + usedByCurrent;
-
-  const taxableTotal = Math.max(0, total10yGift - totalExemption);
-  const taxablePrior = Math.max(0, priorGiftsWon - totalExemption);
-  const taxableAdded = Math.max(0, taxableTotal - taxablePrior);
-
-  const totalBracket = bracketTax(taxableTotal);
-  const priorBracket = bracketTax(taxablePrior);
-
-  const priorTaxCredit = currentGiftWon > 0 ? priorBracket.tax : 0;
-  const calculatedTax = currentGiftWon > 0 ? Math.max(0, totalBracket.tax - priorBracket.tax) : 0;
-  const filingCredit = filingCreditApplied ? Math.floor(calculatedTax * FILING_CREDIT_RATE) : 0;
-  const finalTax = Math.max(0, calculatedTax - filingCredit);
-  const effectiveRate = currentGiftWon > 0 ? finalTax / currentGiftWon : 0;
-
-  return {
+  const curWon = clampWon(input.currentGiftWon);
+  const priorWon = clampWon(input.priorGiftsWon);
+  const res = evaluateGiftTaxSafe({
     relationship: relKey,
-    marriageBirthEligible: rel.marriageBirthEligible,
-    marriageBirthApplied,
-    filingCreditApplied,
-    currentGiftWon,
-    priorGiftsWon,
-    total10yGift,
-    baseExemption,
-    marriageBirthExemption,
-    totalExemption,
-    remainingBefore,
-    remainingAfter,
-    usedByPrior,
-    usedByCurrent,
-    totalUsedExemption,
-    taxableTotal,
-    taxablePrior,
-    taxableAdded,
-    appliedRate: taxableTotal > 0 && currentGiftWon > 0 ? totalBracket.rate : 0,
-    progressiveDeduction: taxableTotal > 0 && currentGiftWon > 0 ? totalBracket.deduction : 0,
-    tierIndex: currentGiftWon > 0 ? totalBracket.tierIndex : -1,
-    totalCalculatedTax: currentGiftWon > 0 ? totalBracket.tax : 0,
-    priorTaxCredit,
-    calculatedTax,
-    filingCredit,
-    finalTax,
-    effectiveRate
-  };
+    currentGiftWon: String(curWon),
+    priorGiftsWon: String(priorWon),
+    marriageBirth: Boolean(input.marriageBirth),
+    filingCredit: input.filingCredit !== false
+  });
+  if (!res.ok) {
+    throw new Error('kr-gift-tax calculation failed: ' + (res.reason || res.status));
+  }
+  const {
+    ok: _ok, ruleSetId: _rs, evaluationDate: _ed, reviewNotice: _rn,
+    appliedRatePct: _arp, effectiveRateBps: _erb, rawOutputs: _ro,
+    ...legacyShape
+  } = res;
+  return legacyShape;
 }
 
 function formatKoreanUnits(won) {
@@ -162,11 +258,19 @@ function formatShortMan(won, lang = 'ko') {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    LAW_META,
+    STORAGE_KEYS,
+    DEFAULT_EVAL_DATE,
+    MAX_WON,
+    MAX_MAN,
     RELATIONSHIPS,
     MARRIAGE_BIRTH_EXEMPTION,
     FILING_CREDIT_RATE,
     BRACKETS,
     clampWon,
+    validateManDraft,
+    checkReviewDue,
+    evaluateGiftTaxSafe,
     bracketTax,
     calculateGiftTax,
     formatKoreanUnits,

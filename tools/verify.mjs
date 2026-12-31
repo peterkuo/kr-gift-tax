@@ -108,7 +108,9 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('LICENSE').trimEnd()));
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
-  const stripped = html.replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
+  const home = '<a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne</a>';
+  assert.ok(html.includes(home));
+  const stripped = html.replace(home, '').replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=kr-gift-tax&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
@@ -370,6 +372,8 @@ test('archive builder refuses networked, unlicensed or unsupported storage copie
   const html = read('offline.html'), license = read('LICENSE');
   const version = html.match(/const RELEASE = '(v\d+)';/)[1];
   assert.match(fixedHTML(html,version,license),/Content-Security-Policy/);
+  assert.throws(() => fixedHTML(html.replace('webApps/"', 'webApps/other"'), version, license));
+  assert.throws(() => fixedHTML(html + '<a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne</a>', version, license));
   assert.throws(()=>fixedHTML(html+'fetch(url)',version,license));
   assert.throws(()=>fixedHTML(html,version,''));
   assert.throws(()=>fixedHTML(html+'localStorage.clear()',version,license));

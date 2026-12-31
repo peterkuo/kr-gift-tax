@@ -3,7 +3,7 @@
 ## 目標與使用情境
 
 - **地區與分類**：`(A) 類硬法規地區限定`｜ISO 3166-1 alpha-2：`KR`（`data-region="KR"`）
-- **目前版本**：`v001 · Beta`（已完成功能實作、離線打包與自動化驗收，**待 GH 發布員統一建倉發布**）
+- **目前版本**：`v003 · Beta`（已完成 A 軌 `calculator-kit v1.1.0` 同位取代、無損 `v1↔v2` 遷移與全套自動化驗收）
 - **目標用戶**：在韓國規劃家族贈與（配偶 6 億、成年子女 5,000 萬、未成年子女 2,000 萬、父母 5,000 萬、其他親族 1,000 萬，以及直系尊親屬婚姻／生育 +1 億追加扣除）的居民與外籍人士，需要 100% 本機、免登入、手機單手即可試算 10 年累計免稅餘額與累進稅率。
 
 ## 施工前查核與適用條件
@@ -82,3 +82,21 @@ node tools/smoke.mjs
 - **公關佇列**：已透過 `publish-app.mjs kr-gift-tax --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 A 軌 `calculator-kit` 同位取代完成紀錄（2027-01-01）
+
+- **基準與取鎖**：R0 雙核通過（`check-law-spec.mjs kr-gift-tax --require-r0-verified` -> `R0-VERIFIED`），原 `HEAD` `28bf805`，已保留既有未提交增量（`#moreApps` R110、`body` grid 防溢位、`docs/REVIEW.md`）。
+- **Parity Matrix（零功能閹割）**：
+  - `preserved`：`ko`+`en` 雙語 UI（`#language` 收進 `?` 頂端）、`tools/directory-names.json` 18 語、5 種親屬關係（保留 `other` 枚舉相容既有 `#rel=other` 與狀態鍵）、`만원` 單位雙讀數與快捷鍵、10 年累計與 `기납부세액` 差額、婚育 +1 億適用資格判斷、3% 申報扣除、R053 `#rel=...&gift=...&prior=...&mb=...&fc=...` 嚴格解析與分享、4 秒 Toast Undo、R110 `#moreApps` 僅置 `?` 底部、獨立 `offline.html` 與 `history/` 隔離。
+  - `improved`：以 `tools/calculator-kit/descriptor.json` 編譯產出 `calc-kit.js` / `calc-descriptor.js` / `calculator-kit.lock.json` / `tools/oracles/index.json` / `tools/batch-profile.json` / `tools/batch-probes.mjs`；`tax.js` 改為 `calculator-kit` 單一引擎薄轉接並導出 `LAW_META`；補齊 `checkReviewDue` 低調黃條 `#reviewBanner`（2027-01-01 已逾 2024–2026 期間，維持開放歷史試算）；`#currentGiftInput` 與 `#priorGiftsInput` 雙欄無效輸入改為就地撤回 `—`（不隱藏 `.hero-card` 避免版面跳動）；剪貼簿改用 `CalculatorKit.copyTextWithFallback`（含 `#manualCopyBox` 與 revision 競態保護）；`#undoReset` 與數值輸入框補齊 ≥44×44px 觸控熱區；Toast 改寬度自適應圓角矩形並於開啟 `?` 彈窗時隱藏；法條援引修正精確表述為「상속세 및 증여세법 제53조·제53조의2·제56조(제26조 세율 준용)·제69조」。
+  - `corrected`：修正舊版 `app.js`/`index.html` 上限註解與數值不一致問題（原註解寫 `100조 원` 但數值誤填 `100_000_000 만원 = 1조 원`，已統一對齊 `tax.js` 與 `descriptor.json` 之 `10,000,000,000 만원 = 100조 원`）。
+- **資料遷移與回退**：使用 `CalculatorKit.createRevisionSafeStorage`（保留原鍵 `kr-gift-tax.state` 唯讀遷移至 `kr-gift-tax.state.v2`，雙向無損鏡像 `projectV2ToV1`；已通過 `v1 -> v2 -> edit -> mirror -> v1-edit -> reupgrade` 與損壞 `v2` 保護演練）；保留 `kr-gift-tax.language`。
+- **驗收結果（全綠）**：
+  - 三方對拍 `node tools/differential-test.mjs`：**2,035 / 2,035** 通過（含 15 筆獨立 Oracle、性質與變形不變量、4 類突變攔截、遷移／回退演練，0 未決差異 / 0 回歸）。
+  - `node --test tools/verify.mjs`：**20 / 20** 通過。
+  - `node tools/smoke.mjs`：**PASS**（5/5 穩定性閘門 + E2E + 手機 390×844 hit-test + `file://offline.html`）。
+  - `node tools/verify-calc-app.mjs kr-gift-tax --require-law-spec --smoke`：**ok: true**（15 Oracle、8 R230 probes、0 error / 0 warn、8/8 gates）。
+  - `node tools/stability-lint.mjs kr-gift-tax --strict`：**0 error / 0 warn / 1 info**。
+  - `node tools/stability-smoke.mjs kr-gift-tax`：**8 / 8 gates**。
+  - 雙端截圖自評（評審團 2.1 標準，`1280×800` 與 `390×844`）：**93 / 100**（0 P0/P1；`hdrH=52/46px`、`overflowX=false`、`smallBtns=0`、`console/page errors=0`、`shRatio=1.10/2.13`、R203 最短路徑零阻擋）。
+- **後續提醒**：本對話未修改 `webapp-kit`，中央 `tools/regional-inventory.json` 可由總控後續批次刷新；2024–2026 稅率表已達 `reviewDue: 2027-01-01`，後續若韓國發布新修法再更新 `ruleSets` 與 `reviewDue`。

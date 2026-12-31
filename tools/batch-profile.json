@@ -1,0 +1,64 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "KR-GIFT-TAX-AMOUNT-001: Whole non-negative KRW up to 100,000,000,000,000 (100조 원) with comma grouping",
+      "regional": true
+    },
+    "currentGiftField": {
+      "kind": "field",
+      "basis": "KR-GIFT-TAX-P2-001: Negative, fractional, empty, or over-cap current gift retracts finalTax and recovers cleanly",
+      "regional": true
+    },
+    "priorGiftsField": {
+      "kind": "field",
+      "basis": "KR-GIFT-TAX-FIELD-PRIOR-001: Invalid prior 10-yr gift retracts finalTax and recovers cleanly",
+      "regional": true
+    },
+    "tier1ToTier2Boundary": {
+      "kind": "boundary",
+      "basis": "KR-GIFT-TIER-100M-BOUNDARY: Art. 56 / Art. 26 10% -> 20% bracket transition at 100,000,000 KRW taxable base",
+      "regional": true
+    },
+    "tier2ToTier3Boundary": {
+      "kind": "boundary",
+      "basis": "KR-GIFT-TIER-500M-BOUNDARY: 20% -> 30% bracket transition at 500,000,000 KRW taxable base",
+      "regional": true
+    },
+    "exemptionExhaustionBoundary": {
+      "kind": "boundary",
+      "basis": "KR-GIFT-SPOUSE-EXEMPT-BOUNDARY: Spouse 600M KRW exemption exact exhaustion -> 0 KRW vs 10 KRW taxable",
+      "regional": true
+    },
+    "marriageBirthEligibilityBoundary": {
+      "kind": "boundary",
+      "basis": "KR-GIFT-ART53-2-BOUNDARY: Marriage/childbirth +100M KRW applies to adult_child but not parent/spouse",
+      "regional": true
+    },
+    "staleYearRuleSetBoundary": {
+      "kind": "boundary",
+      "basis": "KR-GIFT-R274-YEAR-BOUNDARY: Active window 2024-01-01 to 2026-12-31; rejects 2027-01-01 outside ruleSet",
+      "regional": true
+    }
+  }
+}
